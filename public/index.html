@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Registration System</title>
+  <style>
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body { font-family:'Segoe UI',sans-serif; background:#f4f6fb; padding:20px; }
+    h1 { text-align:center; color:#1565c0; margin-bottom:24px; }
+    .container { max-width:800px; margin:0 auto; }
+    .card { background:white; border-radius:10px; padding:24px;
+            box-shadow:0 2px 12px rgba(0,0,0,.08); margin-bottom:24px; }
+    h2 { color:#1565c0; margin-bottom:16px; }
+    .field { margin-bottom:14px; display:flex; flex-direction:column; }
+    label { font-weight:600; margin-bottom:5px; font-size:.9rem; }
+    input, select { padding:9px 12px; border:1px solid #ccc; border-radius:6px; font-size:.95rem; }
+    button { padding:10px 20px; background:#1565c0; color:white; border:none;
+             border-radius:6px; cursor:pointer; font-size:.95rem; }
+    button:hover { background:#0d47a1; }
+    #msg { color:green; margin-top:8px; font-weight:600; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { padding:10px 14px; text-align:left; border:1px solid #e0e0e0; }
+    th { background:#e3f2fd; color:#1565c0; }
+    tr:nth-child(even) { background:#fafafa; }
+    .del-btn { background:#c62828; padding:5px 12px; font-size:.82rem; }
+    .del-btn:hover { background:#b71c1c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Student Registration System</h1>
+
+    <!-- Registration Form -->
+    <div class="card">
+      <h2>Register Student</h2>
+      <div class="field"><label>Name</label><input id="name" placeholder="Full Name"/></div>
+      <div class="field"><label>Email</label><input id="email" type="email" placeholder="email@example.com"/></div>
+      <div class="field">
+        <label>Course</label>
+        <select id="course">
+          <option value="">-- Select Course --</option>
+          <option>B.Tech CSE</option>
+          <option>B.Tech IT</option>
+          <option>B.Tech ECE</option>
+          <option>MCA</option>
+          <option>MBA</option>
+        </select>
+      </div>
+      <button onclick="registerStudent()">Register</button>
+      <p id="msg"></p>
+    </div>
+
+    <!-- Student List -->
+    <div class="card">
+      <h2>Registered Students</h2>
+      <button onclick="loadStudents()" style="margin-bottom:14px">Refresh List</button>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Course</th><th>Action</th></tr></thead>
+        <tbody id="studentTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API = '/api/students';
+
+    async function loadStudents() {
+      const res  = await fetch(API);
+      const data = await res.json();
+      const tbody = document.getElementById('studentTable');
+      tbody.innerHTML = data.map(s => `
+        <tr>
+          <td>${s.id}</td>
+          <td>${s.name}</td>
+          <td>${s.email}</td>
+          <td>${s.course}</td>
+          <td><button class="del-btn" onclick="deleteStudent(${s.id})">Delete</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">No students registered yet.</td></tr>';
+    }
+
+    async function registerStudent() {
+      const name   = document.getElementById('name').value.trim();
+      const email  = document.getElementById('email').value.trim();
+      const course = document.getElementById('course').value;
+      const msg    = document.getElementById('msg');
+
+      if (!name || !email || !course) { msg.style.color='red'; msg.textContent='All fields are required'; return; }
+
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, course })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        msg.style.color = 'green';
+        msg.textContent = `Student "${data.name}" registered successfully!`;
+        document.getElementById('name').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('course').value = '';
+        loadStudents();
+      } else {
+        msg.style.color = 'red';
+        msg.textContent = data.error;
+      }
+    }
+
+    async function deleteStudent(id) {
+      if (!confirm('Delete this student?')) return;
+      await fetch(`${API}/${id}`, { method: 'DELETE' });
+      loadStudents();
+    }
+
+    // Load on page open
+    loadStudents();
+  </script>
+</body>
+</html>
